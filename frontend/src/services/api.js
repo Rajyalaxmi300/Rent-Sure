@@ -35,7 +35,7 @@ export const updateProperty = (id, data) => api.put(`/properties/${id}`, data);
 export const deleteProperty = (id) => api.delete(`/properties/${id}`);
 
 // Risk
-export const assessRisk = () => api.post('/risk/assess');
+export const assessRisk = (data) => api.post('/risk/assess', data);
 export const getMyRisk = () => api.get('/risk/me');
 
 // Policies
@@ -50,7 +50,17 @@ export const getMyPayments = () => api.get('/payments/me');
 export const getPaymentsByPolicy = (policyId) => api.get(`/payments/policy/${policyId}`);
 
 // Claims
-export const fileClaim = (data) => api.post('/claims', data);
 export const getMyClaims = () => api.get('/claims/me');
+
+// File a claim with an optional image (multipart/form-data)
+export const fileClaimWithImage = (formData) => {
+  const token = localStorage.getItem('token');
+  return axios.post(`${API_BASE}/claims`, formData, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // Do NOT set Content-Type here — axios/browser sets it with the boundary
+    },
+  });
+};
 
 export default api;

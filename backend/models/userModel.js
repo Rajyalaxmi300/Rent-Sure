@@ -23,11 +23,23 @@ const User = {
     // Find user by ID
     findById: async (id) => {
         const query = `
-      SELECT user_id, name, email, role, created_at
+      SELECT user_id, name, email, role, created_at, risk_score, risk_category
       FROM Users
       WHERE user_id = $1
     `;
         const result = await db.query(query, [id]);
+        return result.rows[0];
+    },
+
+    // Update risk profile fields
+    updateRiskProfile: async (id, riskScore, riskCategory) => {
+        const query = `
+            UPDATE Users 
+            SET risk_score = $1, risk_category = $2 
+            WHERE user_id = $3 
+            RETURNING user_id, risk_score, risk_category;
+        `;
+        const result = await db.query(query, [riskScore, riskCategory, id]);
         return result.rows[0];
     }
 };

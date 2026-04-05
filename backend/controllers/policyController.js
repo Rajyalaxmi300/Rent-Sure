@@ -26,8 +26,8 @@ const getPolicyQuote = async (req, res) => {
         const property = await Property.findById(req.params.propertyId);
         if (!property) return res.status(404).json({ message: 'Property not found' });
         
-        const risk = await Risk.findByUserId(req.user.id);
-        if (!risk) return res.status(400).json({ message: 'Risk assessment required to generate quote' });
+        const risk = await Risk.findByTenantId(req.user.id);
+        if (!risk) return res.status(400).json({ message: 'Please complete a Risk Assessment first (in the Overview tab) before generating a quote.' });
         
         const quote = calculateQuote(property.estimated_deposit, risk.risk_score);
         res.status(200).json(quote);
@@ -69,8 +69,8 @@ const createPolicy = async (req, res) => {
             return res.status(400).json({ message: 'This property already has an active protection policy.' });
         }
 
-        const risk = await Risk.findByUserId(req.user.id);
-        if (!risk) return res.status(400).json({ message: 'Risk assessment required' });
+        const risk = await Risk.findByTenantId(req.user.id);
+        if (!risk) return res.status(400).json({ message: 'Please complete a Risk Assessment first (in the Overview tab) before purchasing a policy.' });
 
         // Algorithmic pricing!
         const quote = calculateQuote(property.estimated_deposit, risk.risk_score);

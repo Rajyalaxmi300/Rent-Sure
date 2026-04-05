@@ -1,14 +1,28 @@
 const db = require('../config/db');
 
 const Claim = {
-    // Create a new claim
-    create: async (policyId, landlordId, description, evidenceUrl, claimAmount) => {
+    // Create a new claim (with optional AI analysis fields)
+    create: async (policyId, landlordId, description, evidenceUrl, claimAmount, aiData = {}) => {
         const query = `
-      INSERT INTO Claims (policy_id, landlord_id, description, evidence_url, claim_amount)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO Claims (
+        policy_id, landlord_id, description, evidence_url, claim_amount,
+        damage_detected, confidence, severity, fraud_risk, image_path
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *;
     `;
-        const values = [policyId, landlordId, description, evidenceUrl || null, claimAmount];
+        const values = [
+            policyId,
+            landlordId,
+            description,
+            evidenceUrl || null,
+            claimAmount,
+            aiData.damage_detected !== undefined ? aiData.damage_detected : null,
+            aiData.confidence       !== undefined ? aiData.confidence       : null,
+            aiData.severity         || null,
+            aiData.fraud_risk       || null,
+            aiData.image_path       || null,
+        ];
         const result = await db.query(query, values);
         return result.rows[0];
     },
@@ -16,7 +30,8 @@ const Claim = {
     // Find claims by landlord
     findByLandlordId: async (landlordId) => {
         const query = `
-      SELECT c.*, pol.property_id, p.address AS property_address
+      SELECT c.*, pol.property_id, p.address AS property_address,
+             c.damage_detected, c.confidence, c.severity, c.fraud_risk, c.image_path
       FROM Claims c
       JOIN Policies pol ON c.policy_id = pol.policy_id
       JOIN Properties p ON pol.property_id = p.property_id
@@ -31,7 +46,8 @@ const Claim = {
     findById: async (claimId) => {
         const query = `
       SELECT c.*, pol.property_id, p.address AS property_address,
-             u.name AS landlord_name
+             u.name AS landlord_name,
+             c.damage_detected, c.confidence, c.severity, c.fraud_risk, c.image_path
       FROM Claims c
       JOIN Policies pol ON c.policy_id = pol.policy_id
       JOIN Properties p ON pol.property_id = p.property_id
@@ -58,7 +74,8 @@ const Claim = {
     findAllPending: async () => {
         const query = `
       SELECT c.*, pol.property_id, p.address AS property_address,
-             u.name AS landlord_name
+             u.name AS landlord_name,
+             c.damage_detected, c.confidence, c.severity, c.fraud_risk
       FROM Claims c
       JOIN Policies pol ON c.policy_id = pol.policy_id
       JOIN Properties p ON pol.property_id = p.property_id

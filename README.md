@@ -1,126 +1,287 @@
-# Rent-Sure 🏠
+# 🏠 Rent-Sure — AI-Powered Rental Protection Platform
 
-<div align="center">
-  <h3>A Full-Stack Web Application Re-imagining Property Rentals</h3>
-  <p>Replacing traditional security deposits with a flexible monthly protection plan.</p>
-</div>
+**Rent-Sure** replaces traditional upfront security deposits with an affordable monthly protection plan. Tenants pay small monthly premiums; landlords get full AI-validated coverage.
 
 ---
 
-## 🌟 Overview
+## 📸 Key Features
 
-**Rent-Sure** is an innovative platform engineered to provide a modern alternative to hefty upfront security deposits. By leveraging a monthly protection plan model, Rent-Sure reduces the financial burden on tenants while assuring landlords with robust coverage and an automated claims process.
-
-### ✨ Key Features
-
-- **Role-Based Access Control:** Secure JWT-based authentication for Tenants, Landlords, and Admins.
-- **KYC Verification:** Identity and document verification workflows for tenants prior to leasing.
-- **Tenant Risk Auto-Assessment:** Automated risk-scoring algorithms evaluating tenant reliability and assigning dynamic risk levels.
-- **Property Management:** Landlords can seamlessly list and manage properties from a bespoke dashboard.
-- **Policies & Payments:** Generation of custom monthly protection policies and structured recording of premium transactions.
-- **Claims Workflow:** A streamlined interface for landlords to file and manage claims against the protection policy.
-
----
-
-## 🏗️ Architecture & Tech Stack
-
-Rent-Sure is built with modern, scalable web technologies:
-
-### 🎨 Frontend
-- **Framework:** React + Vite
-- **Styling:** Vanilla CSS focusing on a bespoke, premium aesthetic—deep dark modes, dynamic gradients, glassmorphism, and polished micro-animations.
-
-### ⚙️ Backend
-- **Environment:** Node.js & Express.js
-- **Database:** PostgreSQL (Neon Serverless Database)
-- **Authentication:** JWT & `bcrypt`
+| Feature | Description |
+|---|---|
+| 🔐 **JWT Authentication** | Role-based login (Tenant / Landlord / Admin) |
+| 📋 **KYC Verification** | Identity submission and admin review workflow |
+| 🤖 **AI Risk Scoring** | ML-powered tenant risk assessment (Random Forest) |
+| 📄 **Policy Management** | Algorithmic premium calculation based on deposit + risk |
+| 💳 **Payments** | Simulated monthly premium payment tracking |
+| 🖼️ **AI Claim Validation** | Image upload → CNN analysis → damage severity + fraud risk |
+| 🎨 **Premium UI** | Warm earth-tone design (beige/brown) with smooth animations |
 
 ---
 
-## 📂 Project Structure
+## 🏗️ Architecture
 
-```text
-rent-sure/
-├── backend/          # Node.js + Express API server
-│   ├── config/       # Postgres connection & env config
-│   ├── controllers/  # API route handlers
-│   ├── middleware/   # Authentication & validation
-│   ├── models/       # Database queries (pg)
-│   └── routes/       # Express route definitions
-├── frontend/         # React Application
-│   ├── public/       # Static assets
-│   └── src/          # Components, Contexts, Pages, and Styles
-├── database/         # SQL Schema definitions and seed logic
-├── start.bat         # Windows startup script
-└── start.js          # Cross-platform startup script
+```
+┌─────────────────────┐     ┌──────────────────────┐     ┌─────────────────────┐
+│   React + Vite      │────▶│   Node.js + Express  │────▶│     PostgreSQL       │
+│   Port: 5173        │◀────│   Port: 5000          │     │   (local / Neon)     │
+└─────────────────────┘     └──────────┬───────────┘     └─────────────────────┘
+                                       │
+                                       ▼
+                            ┌──────────────────────┐
+                            │  Python FastAPI       │
+                            │  ML Service           │
+                            │  Port: 8000           │
+                            │  • Tenant Risk (RF)   │
+                            │  • Claim Image (RF)   │
+                            └──────────────────────┘
 ```
 
 ---
 
-## 🚀 Getting Started
+## ⚙️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 18, Vite, Vanilla CSS (warm earth theme) |
+| **Backend** | Node.js, Express 5, JWT, bcrypt, multer |
+| **Database** | PostgreSQL (pg library, connection pooling) |
+| **ML Service** | Python 3, FastAPI, scikit-learn, Pillow |
+| **AI Models** | Random Forest (risk) + RF Classifier (damage) |
+
+---
+
+## 📦 Folder Structure
+
+```
+Rent-Sure/
+├── frontend/               # React + Vite SPA
+│   └── src/
+│       ├── pages/          # LandingPage, TenantDashboard, LandlordDashboard, Login, Register
+│       └── services/api.js # Axios client
+│
+├── backend/                # Express REST API
+│   ├── controllers/        # Auth, KYC, Property, Risk, Policy, Payment, Claim
+│   ├── models/             # DB query functions (pg)
+│   ├── routes/             # Express routers
+│   ├── middleware/         # auth (JWT), upload (multer)
+│   ├── uploads/            # Claim evidence images (auto-created)
+│   ├── alter_db.js         # Migration: invite_code for Properties
+│   └── migrate_claims.js   # Migration: AI columns for Claims
+│
+└── ml-service/             # FastAPI ML Server
+    ├── main.py             # /predict-risk + /analyze-claim endpoints
+    ├── train.py            # Trains tenant risk model
+    ├── train_claim_model.py# Trains damage image classifier
+    └── model/
+          ├── model.pkl           # Risk scoring model
+          └── claim_classifier.pkl# Damage detection model
+```
+
+---
+
+## 🚀 Setup & Run
 
 ### Prerequisites
-
-- [Node.js](https://nodejs.org/) (v16+)
-- [PostgreSQL](https://www.postgresql.org/) (or a Neon database instance)
+- Node.js 18+
+- Python 3.9+ with pip
+- PostgreSQL (local or Neon cloud)
 - Git
 
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/rent-sure.git
-   cd rent-sure
-   ```
-
-2. **Configure the Backend**
-   ```bash
-   cd backend
-   npm install
-   ```
-   Create a `.env` file in the `backend/` directory:
-   ```env
-   PORT=5000
-   DATABASE_URL=your_neon_postgres_connection_string
-   JWT_SECRET=your_super_secret_jwt_key
-   ```
-   *Note: Initialize the database by executing the SQL statements found in `database/schema.sql`.*
-
-3. **Configure the Frontend**
-   ```bash
-   cd ../frontend
-   npm install
-   ```
-
-### Running the Application Locally
-
-A convenient startup script is provided in the project root to run both the frontend and backend servers simultaneously.
+### 1. Clone & Install
 
 ```bash
-# Run the application (cross-platform)
-node start.js
+git clone <repo-url>
+cd Rent-Sure
 
-# Or use the Windows batch file
-.\start.bat
+# Backend dependencies
+cd backend && npm install && cd ..
+
+# Frontend dependencies
+cd frontend && npm install && cd ..
+
+# ML service virtual environment
+cd ml-service
+python -m venv venv
+
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+
+pip install -r requirements.txt
+cd ..
 ```
 
-- **Backend API:** `http://localhost:5000`
-- **Frontend App:** `http://localhost:5173`
+### 2. Configure Environment
+
+Create `backend/.env`:
+```env
+PORT=5000
+DATABASE_URL=postgresql://username:password@localhost:5432/rentsure
+JWT_SECRET=your_super_secret_key_here
+```
+
+### 3. Database Setup
+
+```sql
+-- Run in psql or pgAdmin:
+CREATE DATABASE rentsure;
+```
+
+Then apply the schema:
+```bash
+# macOS/Linux:
+psql -U postgres -d rentsure -f database/schema.sql
+
+# Or connect in pgAdmin and run database/schema.sql
+```
+
+Then run migrations:
+```bash
+cd backend
+node alter_db.js           # Adds invite_code to Properties
+node migrate_claims.js     # Adds AI columns to Claims
+```
+
+### 4. Train the ML Models (one-time)
+
+```bash
+cd ml-service
+venv\Scripts\activate       # Windows
+# source venv/bin/activate  # macOS/Linux
+
+python train.py             # Trains tenant risk model → model/model.pkl
+python train_claim_model.py # Trains damage classifier → model/claim_classifier.pkl
+```
+
+### 5. Start Everything
+
+**Option A — Automated (Windows PowerShell):**
+```powershell
+cd Rent-Sure
+.\start_all.ps1
+```
+This opens 3 separate terminal windows automatically.
+
+**Option B — Manual (3 terminals):**
+
+```bash
+# Terminal 1 — ML Service
+cd ml-service
+venv\Scripts\activate
+python -m uvicorn main:app --port 8000 --reload
+
+# Terminal 2 — Backend
+cd backend
+node index.js
+
+# Terminal 3 — Frontend
+cd frontend
+npm run dev
+```
+
+**Open your browser:** http://localhost:5173
 
 ---
 
-## 🤝 Contributing
+## 👤 User Roles & Workflows
 
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page.
+### 🏠 Tenant
+1. Register → Login
+2. Submit KYC (PAN + ID document)
+3. Run AI Risk Assessment (income, credit score, employment)
+4. Get invite code from landlord
+5. Find property → get premium quote → purchase policy
+6. Pay monthly premiums
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+### 🏢 Landlord
+1. Register → Login
+2. Add properties (auto-generates **invite code** — share with tenant)
+3. View tenant policies on your properties
+4. File claims with **AI image analysis** (upload damage photo)
+
+### 🔑 Admin (API-only, no UI)
+| Action | Endpoint |
+|---|---|
+| Review KYC | `GET /api/kyc/pending` |
+| Approve/Reject KYC | `PUT /api/kyc/:id/review` |
+| Activate policies | `PUT /api/policies/:id/activate` |
+| Review claims | `GET /api/claims/pending` |
+| Approve/Reject claims | `PUT /api/claims/:id/review` |
 
 ---
 
-## 📜 License
+## 🤖 AI Systems
 
-This project is open-sourced under the MIT License.
+### Tenant Risk Scoring (`POST /predict-risk`)
+- **Model:** Random Forest (100 trees, synthetic dataset of 5,000 samples)
+- **Input:** age, monthly_income, employment_type, credit_score, past_defaults, city_tier
+- **Output:** risk_score (0–100), risk_category (LOW/MEDIUM/HIGH)
+
+### Claim Image Analysis (`POST /analyze-claim`)
+- **Model:** Random Forest + 12 image statistical features (no GPU needed)
+- **Features extracted:** brightness, edge density, saturation, dark pixel ratio (via Pillow)
+- **Output:** damage_detected, confidence, severity (NONE/LOW/HIGH), fraud_risk (LOW/MEDIUM/HIGH)
+- **Fraud detection:** Low-entropy images (stock photos/screenshots) flagged automatically
+
+---
+
+## 🗄️ Database Schema
+
+| Table | Key Columns |
+|---|---|
+| `Users` | user_id, name, email, password_hash, role, risk_score, risk_category |
+| `KYC` | kyc_id, user_id, pan_number, id_document_url, status (pending/approved/rejected) |
+| `Properties` | property_id, owner_id, address, rent_amount, estimated_deposit, **invite_code** |
+| `Policies` | policy_id, tenant_id, property_id, premium_amount, coverage_amount, status |
+| `Payments` | payment_id, policy_id, amount, payment_date |
+| `Claims` | claim_id, policy_id, landlord_id, amount, status, **damage_detected**, **confidence**, **severity**, **fraud_risk**, **image_path** |
+| `Risk_Assessments` | assessment_id, tenant_id, risk_score, risk_category |
+
+---
+
+## 🔗 API Reference
+
+### Auth
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register new user |
+| POST | `/api/auth/login` | Login (returns JWT) |
+| GET | `/api/auth/profile` | Get logged-in user profile |
+
+### Properties
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/properties` | Create property (landlord) |
+| GET | `/api/properties/mine` | Get own properties |
+| GET | `/api/properties/invite/:code` | Lookup by invite code (tenant) |
+| DELETE | `/api/properties/:id` | Delete property |
+
+### Claims (with AI)
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/claims` | File claim + optional image upload |
+| GET | `/api/claims/me` | Get landlord's claims |
+
+---
+
+## 🛠️ Common Issues
+
+| Problem | Fix |
+|---|---|
+| `Server error creating property` | Run `node backend/alter_db.js` to add `invite_code` column |
+| `Claim classifier not found` | Run `python train_claim_model.py` in ml-service/ |
+| `Risk model not found` | Run `python train.py` in ml-service/ |
+| PowerShell script not recognized | Use `python .\train.py` (prefix with `.\`) |
+| Port already in use | Kill process: `npx kill-port 5000 5173 8000` |
+
+---
+
+## 🔒 Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `5000` | Backend server port |
+| `DATABASE_URL` | — | PostgreSQL connection string |
+| `JWT_SECRET` | — | Secret for signing JWT tokens |
+| `ML_SERVICE_URL` | `http://localhost:8000` | ML service base URL |

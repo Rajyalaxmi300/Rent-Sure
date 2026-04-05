@@ -7,8 +7,10 @@ const {
     reviewClaim,
 } = require('../controllers/claimController');
 const { protect } = require('../middleware/authMiddleware');
+const upload = require('../middleware/uploadMiddleware');
 
-router.post('/', protect, fileClaim);
+// POST /api/claims — accepts multipart/form-data with optional 'image' field
+router.post('/', protect, upload.single('image'), fileClaim);
 router.get('/me', protect, getMyClaims);
 router.get('/pending', protect, getPendingClaims);
 router.put('/:id/review', protect, reviewClaim);

@@ -25,6 +25,13 @@ function TenantDashboard() {
     start_date: '', expiry_date: '', coverage_type: 'combined'
   });
 
+  // ML Risk Form
+  const [mlForm, setMlForm] = useState({
+    age: '', monthly_income: '', employment_type: 'salaried',
+    credit_score: '', past_rental_defaults: '0', city_tier: '1'
+  });
+
+
   useEffect(() => {
     const userData = localStorage.getItem('user');
     if (userData) {
@@ -71,11 +78,19 @@ function TenantDashboard() {
     }
   };
 
-  const handleAssessRisk = async () => {
+  const handleAssessRisk = async (e) => {
+    e.preventDefault();
     try {
-      const res = await assessRisk();
+      const res = await assessRisk({
+        age: parseInt(mlForm.age),
+        monthly_income: parseFloat(mlForm.monthly_income),
+        employment_type: mlForm.employment_type,
+        credit_score: parseInt(mlForm.credit_score),
+        past_rental_defaults: parseInt(mlForm.past_rental_defaults),
+        city_tier: parseInt(mlForm.city_tier)
+      });
       setRisk(res.data);
-      setMessage({ type: 'success', text: 'Risk assessment completed!' });
+      setMessage({ type: 'success', text: 'Risk assessment completed using ML!' });
     } catch (err) {
       setMessage({ type: 'error', text: err.response?.data?.message || 'Risk assessment failed' });
     }
@@ -260,13 +275,57 @@ function TenantDashboard() {
 
             <h2 className="dash-subtitle" style={{ marginTop: '40px' }}>Risk Assessment</h2>
             {risk ? (
-              <div className="glass-card detail-card">
-                <div className="detail-row"><span>Risk Score:</span><span>{risk.risk_score}/100</span></div>
-                <div className="detail-row"><span>Risk Level:</span>{statusBadge(risk.risk_level)}</div>
+              <div className="glass-card detail-card" style={{borderLeft: `4px solid ${risk.risk_level === 'low' ? '#10b981' : risk.risk_level === 'medium' ? '#f59e0b' : '#ef4444'}`}}>
+                <div className="detail-row">
+                  <span>ML Risk Score:</span>
+                  <span style={{fontSize: '1.2rem', fontWeight: 'bold'}}>{risk.ml_risk_score !== undefined ? risk.ml_risk_score.toFixed(2) : risk.risk_score/100}</span>
+                </div>
+                <div className="detail-row"><span>Risk Category:</span>{statusBadge(risk.risk_level)}</div>
                 <div className="detail-row"><span>Assessed:</span><span>{new Date(risk.calculated_at).toLocaleDateString()}</span></div>
               </div>
             ) : (
-              <button className="btn-primary" onClick={handleAssessRisk}>Run Risk Assessment</button>
+              <form onSubmit={handleAssessRisk} className="glass-card form-card">
+                <p style={{marginBottom: '15px', color: 'var(--text-secondary)'}}>Fill in your details to get an instant AI-powered risk assessment.</p>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Age</label>
+                    <input className="input-field" type="number" required value={mlForm.age} onChange={e => setMlForm({...mlForm, age: e.target.value})} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Monthly Income (₹)</label>
+                    <input className="input-field" type="number" required value={mlForm.monthly_income} onChange={e => setMlForm({...mlForm, monthly_income: e.target.value})} />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Employment Type</label>
+                    <select className="input-field" value={mlForm.employment_type} onChange={e => setMlForm({...mlForm, employment_type: e.target.value})}>
+                      <option value="salaried">Salaried</option>
+                      <option value="self-employed">Self-Employed</option>
+                      <option value="student">Student</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Credit Score</label>
+                    <input className="input-field" type="number" required min="300" max="900" value={mlForm.credit_score} onChange={e => setMlForm({...mlForm, credit_score: e.target.value})} />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label className="form-label">Past Rental Defaults</label>
+                    <input className="input-field" type="number" required min="0" value={mlForm.past_rental_defaults} onChange={e => setMlForm({...mlForm, past_rental_defaults: e.target.value})} />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">City Tier</label>
+                    <select className="input-field" value={mlForm.city_tier} onChange={e => setMlForm({...mlForm, city_tier: e.target.value})}>
+                      <option value="1">Tier 1 (Metro)</option>
+                      <option value="2">Tier 2</option>
+                      <option value="3">Tier 3</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" className="btn-primary" style={{marginTop: '10px'}}>Run ML Risk Assessment</button>
+              </form>
             )}
           </div>
         )}

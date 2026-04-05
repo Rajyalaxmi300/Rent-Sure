@@ -17,14 +17,23 @@ const frontend = spawn('npm', ['run', 'dev'], {
   stdio: 'inherit' 
 });
 
+// Start the FastAPI ML Service
+const mlService = spawn('cmd', ['/c', '.\\venv\\Scripts\\Activate.ps1 && uvicorn main:app --port 8000'], { 
+  cwd: path.join(__dirname, 'ml-service'), 
+  shell: true, 
+  stdio: 'inherit' 
+});
+
 backend.on('error', (err) => console.error('❌ Failed to start backend:', err));
 frontend.on('error', (err) => console.error('❌ Failed to start frontend:', err));
+mlService.on('error', (err) => console.error('❌ Failed to start ML service:', err));
 
 // Graceful shutdown
 const handleExit = () => {
   console.log('\n🛑 Shutting down servers...');
   backend.kill('SIGINT');
   frontend.kill('SIGINT');
+  mlService.kill('SIGINT');
   process.exit();
 };
 

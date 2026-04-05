@@ -1,31 +1,9 @@
 const RiskAssessment = require('../models/riskModel');
 const KYC = require('../models/kycModel');
 const User = require('../models/userModel');
+const axios = require('axios');
 
-// Simulated risk scoring algorithm
-function calculateRisk(kycData) {
-    // In a real system, this would use credit scores, rental history, etc.
-    // For simulation, we generate a score based on simple heuristics
-    let score = Math.floor(Math.random() * 100) + 1; // 1–100
-
-    // If KYC is approved, lower the risk slightly
-    if (kycData && kycData.status === 'approved') {
-        score = Math.max(1, score - 15);
-    }
-
-    let level;
-    if (score <= 33) {
-        level = 'low';
-    } else if (score <= 66) {
-        level = 'medium';
-    } else {
-        level = 'high';
-    }
-
-    return { score, level };
-}
-
-// @desc    Generate a risk assessment for a tenant
+// @desc    Generate a risk assessment for a tenant using ML Service
 // @route   POST /api/risk/assess
 // @access  Private (Tenant only)
 const assessRisk = async (req, res) => {
@@ -35,14 +13,61 @@ const assessRisk = async (req, res) => {
             return res.status(403).json({ message: 'Access denied. Tenants only.' });
         }
 
-        // Check KYC status
-        const kyc = await KYC.findByUserId(req.user.id);
+        // Feature payload expected from frontend
+        const {
+            age,
+            monthly_income,
+            employment_type,
+            credit_score,
+            past_rental_defaults,
+            city_tier
+        } = req.body;
 
-        const { score, level } = calculateRisk(kyc);
-        const assessment = await RiskAssessment.create(req.user.id, score, level);
+        // Fallback or validation
+        if (age === undefined) {
+             return res.status(400).json({ message: 'Missing required ML features for risk assessment' });
+        }
+
+        let mlData;
+        try {
+            // Call FastAPI Service
+            const mlResponse = await axios.post('http://localhost:8000/predict-risk', {
+                age: Number(age),
+                monthly_income: Number(monthly_income),
+                employment_type: String(employment_type),
+                credit_score: Number(credit_score),
+                past_rental_defaults: Number(past_rental_defaults),
+                city_tier: Number(city_tier)
+            });
+            mlData = mlResponse.data;
+        } catch (mlError) {
+            console.error('ML Service Error. Using fallback mechanics.', mlError.message);
+            // Fallback mechanic
+            const fallbackScore = credit_score < 600 || past_rental_defaults > 0 ? 0.85 : 0.20;
+            const fallbackCategory = fallbackScore > 0.5 ? 'HIGH' : 'LOW';
+            mlData = { risk_score: fallbackScore, risk_category: fallbackCategory };
+        }
+
+        // Map continuous ML score (0-1) to UI percentage 0-100 for legacy RiskAssessment compatibility
+        // ML score 0 = Low Risk, 1 = High Risk
+        // UI expects higher score = higher risk
+        const outScore100 = Math.round(mlData.risk_score * 100) || 50;
+        
+        // Ensure string case compatibility ('low', 'medium', 'high')
+        const levelOut = mlData.risk_category.toLowerCase();
+
+        // 1. Save to RiskAssessment Table
+        const assessment = await RiskAssessment.create(req.user.id, outScore100, levelOut);
+        
+        // 2. Update Users table with ML fields natively natively
+        await User.updateRiskProfile(req.user.id, mlData.risk_score, mlData.risk_category);
+
+        const kyc = await KYC.findByUserId(req.user.id);
 
         res.status(201).json({
             ...assessment,
+            ml_risk_score: mlData.risk_score,
+            ml_risk_category: mlData.risk_category,
             kyc_status: kyc ? kyc.status : 'not_submitted',
         });
     } catch (error) {
